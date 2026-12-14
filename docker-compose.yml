@@ -1,0 +1,44 @@
+services:
+  aws-docs-mcp-1:
+    build: .
+    # Published on localhost only: the MCP endpoint has no authentication.
+    ports:
+      - "127.0.0.1:${AWS_DOCS_MCP_PORT:-8005}:8000"
+    environment:
+      - AWS_DOCUMENTATION_PARTITION=${AWS_DOCUMENTATION_PARTITION:-aws}
+      - FASTMCP_LOG_LEVEL=${FASTMCP_LOG_LEVEL:-ERROR}
+      - MCP_USER_AGENT=${MCP_USER_AGENT:-Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36}
+      - AWS_DOCS_HTTP_TIMEOUT=${AWS_DOCS_HTTP_TIMEOUT:-30}
+      - AWS_DOCS_LOG_PATH=/var/log/aws-docs-mcp/server.log
+      # Proxy (VPN / corporate egress), passed to httpx
+      - HTTPS_PROXY=${HTTPS_PROXY:-}
+      - HTTP_PROXY=${HTTP_PROXY:-}
+      - NO_PROXY=${NO_PROXY:-}
+      # TLS-intercepting proxy: uncomment with the volume below
+      # - AWS_DOCS_CA_BUNDLE=/certs/ca.pem
+    volumes:
+      - aws_docs_logs:/var/log/aws-docs-mcp
+      # Host CA bundle that trusts the corporate root (TLS-intercepting proxy)
+      # - /etc/ssl/certs/ca-certificates.crt:/certs/ca.pem:ro
+    restart: unless-stopped
+    healthcheck:
+      # CMD-SHELL with one string: Podman splits exec-form arguments on spaces.
+      # A bare GET on /mcp is rejected by the MCP endpoint, so send an `initialize`.
+      test:
+        - CMD-SHELL
+        - >-
+          python -c 'import json, os, urllib.request;
+          b = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params":
+          {"protocolVersion": "2025-03-26", "capabilities": {},
+          "clientInfo": {"name": "healthcheck", "version": "0"}}}).encode();
+          u = "http://localhost:" + os.environ.get("MCP_HTTP_PORT", "8000") + "/mcp";
+          r = urllib.request.Request(u, data=b, headers=
+          {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"});
+          o = urllib.request.build_opener(urllib.request.ProxyHandler({}));
+          o.open(r, timeout=5).read()'
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  aws_docs_logs:

@@ -1,0 +1,8 @@
+aws-docs-mcp
+Copyright 2026 the aws-docs-mcp authors.
+
+This product includes software from awslabs.aws-documentation-mcp-server
+(https://github.com/awslabs/mcp), licensed under the Apache License, Version 2.0:
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+The vendored files are in src/aws_docs_mcp/upstream/; the tool descriptions in
+src/aws_docs_mcp/tools/ are adapted from the same project.

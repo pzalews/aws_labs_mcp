@@ -1,0 +1,67 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aws-docs-mcp"
+version = "0.1.0"
+description = "FastMCP server for public AWS documentation (search, read, recommend), port of awslabs.aws-documentation-mcp-server"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "fastmcp>=4.2,<5",
+    "httpx>=0.28.1,<1.0",
+    "pydantic>=2.11.0,<3.0",
+    "pydantic-settings>=2.7.0,<3.0",
+    "structlog>=25.1.0,<27.0",
+    "beautifulsoup4>=4.12.0,<5.0",
+    "markdownify>=1.1.0,<2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.5",
+    "mypy>=2.4.1",
+]
+
+[project.scripts]
+aws-docs-mcp = "aws_docs_mcp.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aws_docs_mcp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src"]
+# Vendored upstream code keeps its own style, so later upstream syncs stay diffable.
+extend-exclude = ["src/aws_docs_mcp/upstream"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "UP", "B", "I"]
+ignore = []
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["aws_docs_mcp"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["structlog.*", "markdownify.*", "bs4.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# Vendored upstream code is untyped; checked by its own test-suite upstream and by ours here.
+module = ["aws_docs_mcp.upstream.*"]
+ignore_errors = true

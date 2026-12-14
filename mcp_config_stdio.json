@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "aws-documentation": {
+      "command": "docker",
+      "args": [
+        "run", "-i", "--rm",
+        "-e", "MCP_TRANSPORT=stdio",
+        "-e", "AWS_DOCUMENTATION_PARTITION=aws",
+        "-e", "FASTMCP_LOG_LEVEL=ERROR",
+        "aws-docs-mcp"
+      ]
+    }
+  }
+}
